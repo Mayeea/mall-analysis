@@ -1,0 +1,471 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "API Analysis Report Schema",
+  "description": "Schema for automated API security analysis reports",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "project_name": {
+          "type": "string",
+          "description": "Name of the analyzed project"
+        },
+        "analysis_timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the analysis was performed"
+        },
+        "codeql_version": {
+          "type": "string",
+          "description": "Version of CodeQL used for analysis"
+        },
+        "total_apis": {
+          "type": "integer",
+          "description": "Total number of APIs analyzed"
+        },
+        "analysis_duration": {
+          "type": "string",
+          "description": "Time taken for analysis"
+        }
+      },
+      "required": ["project_name", "analysis_timestamp", "total_apis"]
+    },
+    "apis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "api_id": {
+            "type": "string",
+            "description": "Unique identifier for the API endpoint"
+          },
+          "endpoint": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
+                "description": "HTTP method"
+              },
+              "path": {
+                "type": "string",
+                "description": "API endpoint path"
+              },
+              "controller_class": {
+                "type": "string",
+                "description": "Controller class name"
+              },
+              "method_name": {
+                "type": "string",
+                "description": "Controller method name"
+              },
+              "file_location": {
+                "type": "object",
+                "properties": {
+                  "file_path": {
+                    "type": "string",
+                    "description": "Relative path to the controller file"
+                  },
+                  "line_number": {
+                    "type": "integer",
+                    "description": "Line number where the endpoint is defined"
+                  }
+                },
+                "required": ["file_path", "line_number"]
+              }
+            },
+            "required": ["method", "path", "controller_class", "method_name", "file_location"]
+          },
+          "execution_path": {
+            "type": "object",
+            "properties": {
+              "entry_point": {
+                "type": "object",
+                "properties": {
+                  "method_signature": {
+                    "type": "string",
+                    "description": "Full method signature of the entry point"
+                  },
+                  "parameters": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "annotations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["name", "type"]
+                    }
+                  }
+                },
+                "required": ["method_signature"]
+              },
+              "call_chain": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "integer",
+                      "description": "Step number in the execution path"
+                    },
+                    "method_call": {
+                      "type": "string",
+                      "description": "Method being called"
+                    },
+                    "class_name": {
+                      "type": "string",
+                      "description": "Class containing the method"
+                    },
+                    "file_location": {
+                      "type": "object",
+                      "properties": {
+                        "file_path": {
+                          "type": "string"
+                        },
+                        "line_number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["file_path", "line_number"]
+                    },
+                    "call_type": {
+                      "type": "string",
+                      "enum": ["service_call", "repository_call", "database_operation", "external_api", "utility_call", "validation", "security_check"],
+                      "description": "Type of method call"
+                    },
+                    "code_snippet": {
+                      "type": "string",
+                      "description": "Relevant code snippet"
+                    }
+                  },
+                  "required": ["step", "method_call", "class_name", "file_location", "call_type"]
+                }
+              },
+              "database_operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "operation_type": {
+                      "type": "string",
+                      "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "CALL"],
+                      "description": "Type of database operation"
+                    },
+                    "table_name": {
+                      "type": "string",
+                      "description": "Database table involved"
+                    },
+                    "method_location": {
+                      "type": "object",
+                      "properties": {
+                        "class_name": {
+                          "type": "string"
+                        },
+                        "method_name": {
+                          "type": "string"
+                        },
+                        "file_path": {
+                          "type": "string"
+                        },
+                        "line_number": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["class_name", "method_name", "file_path", "line_number"]
+                    },
+                    "sql_snippet": {
+                      "type": "string",
+                      "description": "SQL query or operation snippet"
+                    },
+                    "parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["user_input", "session", "constant", "computed"],
+                            "description": "Source of the parameter"
+                          }
+                        },
+                        "required": ["name", "source"]
+                      }
+                    }
+                  },
+                  "required": ["operation_type", "method_location"]
+                }
+              }
+            },
+            "required": ["entry_point", "call_chain"]
+          },
+          "security_analysis": {
+            "type": "object",
+            "properties": {
+              "authentication": {
+                "type": "object",
+                "properties": {
+                  "required": {
+                    "type": "boolean",
+                    "description": "Whether authentication is required"
+                  },
+                  "mechanism": {
+                    "type": "string",
+                    "enum": ["jwt", "session", "basic_auth", "oauth", "none"],
+                    "description": "Authentication mechanism used"
+                  },
+                  "annotations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Security annotations found"
+                  }
+                },
+                "required": ["required"]
+              },
+              "authorization": {
+                "type": "object",
+                "properties": {
+                  "required": {
+                    "type": "boolean",
+                    "description": "Whether authorization is required"
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Required roles or permissions"
+                  },
+                  "annotations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Authorization annotations found"
+                  }
+                },
+                "required": ["required"]
+              },
+              "input_validation": {
+                "type": "object",
+                "properties": {
+                  "validated": {
+                    "type": "boolean",
+                    "description": "Whether input validation is present"
+                  },
+                  "validation_annotations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Validation annotations found"
+                  },
+                  "custom_validation": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "method_name": {
+                          "type": "string"
+                        },
+                        "location": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["method_name", "location"]
+                    }
+                  }
+                },
+                "required": ["validated"]
+              },
+              "vulnerabilities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["sql_injection", "xss", "csrf", "path_traversal", "command_injection", "insecure_deserialization", "authentication_bypass", "authorization_bypass", "information_disclosure"],
+                      "description": "Type of vulnerability"
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": ["critical", "high", "medium", "low", "info"],
+                      "description": "Severity level"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Description of the vulnerability"
+                    },
+                    "location": {
+                      "type": "object",
+                      "properties": {
+                        "file_path": {
+                          "type": "string"
+                        },
+                        "line_number": {
+                          "type": "integer"
+                        },
+                        "method_name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["file_path", "line_number"]
+                    },
+                    "evidence": {
+                      "type": "string",
+                      "description": "Code evidence of the vulnerability"
+                    },
+                    "recommendation": {
+                      "type": "string",
+                      "description": "Recommended fix"
+                    }
+                  },
+                  "required": ["type", "severity", "description", "location"]
+                }
+              }
+            },
+            "required": ["authentication", "authorization", "input_validation", "vulnerabilities"]
+          },
+          "business_logic": {
+            "type": "object",
+            "properties": {
+              "critical_operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "operation": {
+                      "type": "string",
+                      "description": "Description of the critical operation"
+                    },
+                    "location": {
+                      "type": "object",
+                      "properties": {
+                        "file_path": {
+                          "type": "string"
+                        },
+                        "line_number": {
+                          "type": "integer"
+                        },
+                        "method_name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["file_path", "line_number", "method_name"]
+                    },
+                    "risk_level": {
+                      "type": "string",
+                      "enum": ["high", "medium", "low"],
+                      "description": "Risk level of the operation"
+                    }
+                  },
+                  "required": ["operation", "location", "risk_level"]
+                }
+              },
+              "data_flow": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "description": "Data source"
+                    },
+                    "sink": {
+                      "type": "string",
+                      "description": "Data destination"
+                    },
+                    "transformations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Data transformations applied"
+                    }
+                  },
+                  "required": ["source", "sink"]
+                }
+              }
+            },
+            "required": ["critical_operations", "data_flow"]
+          }
+        },
+        "required": ["api_id", "endpoint", "execution_path", "security_analysis", "business_logic"]
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "total_vulnerabilities": {
+          "type": "integer",
+          "description": "Total number of vulnerabilities found"
+        },
+        "vulnerability_breakdown": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "integer"
+            },
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            },
+            "low": {
+              "type": "integer"
+            },
+            "info": {
+              "type": "integer"
+            }
+          },
+          "required": ["critical", "high", "medium", "low", "info"]
+        },
+        "security_coverage": {
+          "type": "object",
+          "properties": {
+            "authenticated_apis": {
+              "type": "integer",
+              "description": "Number of APIs with authentication"
+            },
+            "authorized_apis": {
+              "type": "integer",
+              "description": "Number of APIs with authorization"
+            },
+            "validated_apis": {
+              "type": "integer",
+              "description": "Number of APIs with input validation"
+            }
+          },
+          "required": ["authenticated_apis", "authorized_apis", "validated_apis"]
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "High-level security recommendations"
+        }
+      },
+      "required": ["total_vulnerabilities", "vulnerability_breakdown", "security_coverage"]
+    }
+  },
+  "required": ["metadata", "apis", "summary"]
+}
